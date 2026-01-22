@@ -5,6 +5,7 @@ A comprehensive Model Context Protocol (MCP) server for Gmail, providing 24 tool
 ## Features
 
 - **24 Gmail Tools**: Full email operations, label management, filters, batch operations, and attachments
+- **Multi-Account Support**: Manage multiple Gmail accounts with `--account` flag
 - **OAuth Authentication**: Secure authentication with automatic token refresh
 - **Attachment Support**: Download and send attachments
 - **Batch Operations**: Efficiently modify or delete up to 1000 emails at once
@@ -56,19 +57,35 @@ npm run build
 mkdir -p ~/.gmail-mcp
 cp /path/to/downloaded/credentials.json ~/.gmail-mcp/credentials.json
 
-# Authenticate
+# Authenticate (for a single account)
 node dist/index.js auth
+
+# Or authenticate with a named account (for multi-account support)
+node dist/index.js auth --account work
+node dist/index.js auth --account personal
 ```
 
 The auth command will:
 1. Open your browser to Google's OAuth consent page
 2. Ask you to authorize the application
-3. Save the tokens to `~/.gmail-mcp/token.json`
+3. Save the tokens to `~/.gmail-mcp/tokens/<account>.json`
+
+To list authenticated accounts:
+```bash
+node dist/index.js list
+```
 
 ### 3. Add to Claude Code
 
+For a single account:
 ```bash
 claude mcp add gmail -- node /path/to/gmail-mcp/dist/index.js
+```
+
+For multiple accounts, add each with its own name:
+```bash
+claude mcp add gmail-work -- node /path/to/gmail-mcp/dist/index.js --account work
+claude mcp add gmail-personal -- node /path/to/gmail-mcp/dist/index.js --account personal
 ```
 
 Or add manually to your Claude Code MCP settings:
@@ -76,9 +93,13 @@ Or add manually to your Claude Code MCP settings:
 ```json
 {
   "mcpServers": {
-    "gmail": {
+    "gmail-work": {
       "command": "node",
-      "args": ["/path/to/gmail-mcp/dist/index.js"]
+      "args": ["/path/to/gmail-mcp/dist/index.js", "--account", "work"]
+    },
+    "gmail-personal": {
+      "command": "node",
+      "args": ["/path/to/gmail-mcp/dist/index.js", "--account", "personal"]
     }
   }
 }
@@ -212,6 +233,7 @@ gmail-mcp/
 ## Security
 
 - Credentials stored in `~/.gmail-mcp/` with restricted permissions (0600)
+- Per-account tokens stored in `~/.gmail-mcp/tokens/`
 - Tokens automatically refresh when expired
 - OAuth callback only on localhost
 - No external telemetry or data collection
@@ -219,13 +241,13 @@ gmail-mcp/
 ## Troubleshooting
 
 ### "Not authenticated" error
-Run `gmail-mcp auth` to re-authenticate.
+Run `node dist/index.js auth --account <name>` to authenticate.
 
 ### "Permission denied" error
 Ensure your OAuth credentials have the correct scopes and the Gmail API is enabled.
 
 ### Token refresh fails
-Delete `~/.gmail-mcp/token.json` and run `gmail-mcp auth` again.
+Delete `~/.gmail-mcp/tokens/<account>.json` and run auth again.
 
 ### Port 3000 in use
 The OAuth callback requires port 3000. Close any applications using this port.
